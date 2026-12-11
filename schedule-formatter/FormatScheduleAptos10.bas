@@ -5,9 +5,9 @@ Option Explicit
 ' ==============================================================================
 Private Const TARGET_FONT_NAME As String = "Aptos"
 Private Const TARGET_FONT_SIZE As Single = 10
-Private Const TARGET_ALIGNMENT As WdParagraphAlignment = wdAlignParagraphCenter
-Private Const TARGET_BORDER_STYLE As WdLineStyle = wdLineStyleSingle
-Private Const TARGET_BORDER_WIDTH As WdLineWidth = wdLineWidth050pt
+Private Const TARGET_ALIGNMENT As Long = wdAlignParagraphCenter
+Private Const TARGET_BORDER_STYLE As Long = wdLineStyleSingle
+Private Const TARGET_BORDER_WIDTH As Long = wdLineWidth050pt
 
 Public Sub FormatScheduleAptos10()
     Dim tbl As Table

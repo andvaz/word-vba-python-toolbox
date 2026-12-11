@@ -1,3 +1,6 @@
+Attribute VB_Name = "RunSplitSchedule"
+Option Explicit
+
 Public Sub RunSplitSchedule()
     Dim pythonExe As String
     Dim scriptPath As String
@@ -6,10 +9,12 @@ Public Sub RunSplitSchedule()
     Dim dateStr As String
     Dim baseOutName As String
     Dim outPath As String
+    Dim errFilePath As String
     Dim cmd As String
     Dim wsh As Object
     Dim fso As Object
     Dim exitCode As Long
+    Dim errText As String
 
     scriptPath = "C:\Scripts\split_schedule.py"
 
@@ -55,17 +60,33 @@ Public Sub RunSplitSchedule()
     baseOutName = "График операций на " & dateStr & " (по операционным)"
     outPath = folderPath & baseOutName & ".docx"
 
-    ' Прямой запуск python.exe без cmd /c избавляет от проблемы обрезки кавычек при пробелах в пути
-    cmd = QuoteArg(pythonExe) & " " & QuoteArg(scriptPath) & " " & QuoteArg(inputPath)
+    ' Включаем UTF-8 режим Python для корректной работы с кириллицей в путях и сообщениях об ошибках
+    wsh.Environment("Process")("PYTHONUTF8") = "1"
+    wsh.Environment("Process")("PYTHONIOENCODING") = "utf-8"
+
+    errFilePath = fso.BuildPath(fso.GetSpecialFolder(2), "split_schedule_err.txt")
+    On Error Resume Next
+    If fso.FileExists(errFilePath) Then fso.DeleteFile errFilePath, True
+    On Error GoTo 0
+
+    ' Запускаем python.exe и перенаправляем stderr во временный файл в UTF-8
+    cmd = "cmd /c chcp 65001 >nul & " & _
+          QuoteArg(pythonExe) & " " & QuoteArg(scriptPath) & " " & QuoteArg(inputPath) & _
+          " 2>" & QuoteArg(errFilePath)
 
     Application.StatusBar = "Выполняется разделение графика операций..."
     exitCode = wsh.Run(cmd, 0, True)
     Application.StatusBar = False
 
     If exitCode <> 0 Then
-        MsgBox "Ошибка при выполнении скрипта (код " & exitCode & ")." & vbCrLf & _
-               "Проверьте путь к файлу и скрипту:" & vbCrLf & cmd, _
-               vbCritical, "Разделение графика"
+        errText = ReadUtf8FileSafe(fso, errFilePath)
+        If Len(Trim$(errText)) = 0 Then
+            errText = "Проверьте путь к файлу и скрипту:" & vbCrLf & _
+                      "Файл: " & inputPath & vbCrLf & _
+                      "Скрипт: " & scriptPath
+        End If
+        MsgBox "Ошибка при выполнении скрипта (код " & exitCode & "):" & vbCrLf & vbCrLf & _
+               errText, vbCritical, "Разделение графика"
         Exit Sub
     End If
 
@@ -77,6 +98,34 @@ Public Sub RunSplitSchedule()
                vbInformation, "Разделение графика"
     End If
 End Sub
+
+Private Function ReadUtf8FileSafe(ByVal fso As Object, ByVal filePath As String) As String
+    Dim stm As Object
+    On Error GoTo FallbackRead
+
+    If Not fso.FileExists(filePath) Then
+        ReadUtf8FileSafe = ""
+        Exit Function
+    End If
+
+    Set stm = CreateObject("ADODB.Stream")
+    stm.Type = 2 ' adTypeText
+    stm.Charset = "utf-8"
+    stm.Open
+    stm.LoadFromFile filePath
+    ReadUtf8FileSafe = stm.ReadText
+    stm.Close
+    Exit Function
+
+FallbackRead:
+    On Error Resume Next
+    If fso.FileExists(filePath) Then
+        Dim ts As Object
+        Set ts = fso.OpenTextFile(filePath, 1, False, 0)
+        ReadUtf8FileSafe = ts.ReadAll
+        ts.Close
+    End If
+End Function
 
 Private Function ResolvePythonExe(ByVal wsh As Object, ByVal fso As Object) As String
     Dim candidates As Variant

@@ -131,6 +131,11 @@ def is_or_header(unique_cells):
     ))
 
 
+def is_excluded_or_title(title):
+    cleaned = re.sub(r'\s+', ' ', (title or '')).strip()
+    return bool(re.search(r'Поликлинический\s+корпус\s+ЦАХ', cleaned, re.IGNORECASE))
+
+
 def normalize_or_title(raw_title):
     text = re.sub(r'[\r\n\t]+', ' ', raw_title)
     text = text.replace('Операционная№', 'Операционная №')
@@ -170,7 +175,7 @@ def parse_schedule(src_doc):
             continue
 
         if is_or_header(u_cells):
-            if current_or is not None:
+            if current_or is not None and not is_excluded_or_title(current_or):
                 blocks.append((current_or, current_rows))
             current_or = normalize_or_title(full_text)
             current_rows = []
@@ -183,7 +188,7 @@ def parse_schedule(src_doc):
             row_8 = (raw_cells + [""] * 7)[:7] + [""]
             current_rows.append(row_8)
 
-    if current_or is not None:
+    if current_or is not None and not is_excluded_or_title(current_or):
         blocks.append((current_or, current_rows))
 
     return blocks
