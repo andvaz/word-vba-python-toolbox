@@ -1,0 +1,5 @@
+*.bas linguist-language=VBA text eol=crlf
+*.frm linguist-language=VBA text eol=crlf
+*.py linguist-language=Python text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
