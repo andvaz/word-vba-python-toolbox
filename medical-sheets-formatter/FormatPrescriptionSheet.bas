@@ -1,3 +1,4 @@
+Attribute VB_Name = "FormatPrescriptionSheet"
 Option Explicit
 
 Private rxChangedCount As Long
